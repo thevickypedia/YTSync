@@ -350,7 +350,8 @@ async def create_local_playlist(
             return str(filepath)
 
     # Fallback: use filesystem order (alphabetical by filename)
-    if files := [file.name for file in destination.glob(f"*{extension}")]:
+    # Filter out macOS AppleDouble resource fork files (._*)
+    if files := [file.name for file in destination.glob(f"*{extension}") if not file.name.startswith("._")]:
         LOGGER.info("Creating local playlist: %s with %d files (filesystem order)", filepath, len(files))
         with filepath.open("w", encoding="utf-8") as playlist_file:
             playlist_file.write("\n".join(files) + "\n")

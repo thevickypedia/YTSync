@@ -210,13 +210,13 @@ class Rsync:
                 f"printf %s {shlex.quote(playlist_content)} > {shlex.quote(filepath)}",
             ]
         else:
-            # Fallback: use ls to list files alphabetically
+            # Fallback: use ls to list files alphabetically, excluding macOS AppleDouble (._*) files
             cmd = [
                 "ssh",
                 f"{self.remote_user}@{self.remote_host}",
                 f"mkdir -p {shlex.quote(remote_loc)} && "
                 f"cd {shlex.quote(remote_loc)} && "
-                f"ls *{extension} > {shlex.quote(filepath)}",
+                f"ls *{extension} 2>/dev/null | grep -v '^\\._' > {shlex.quote(filepath)}",
             ]
 
         LOGGER.debug("Command: %s", cmd)
