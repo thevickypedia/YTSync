@@ -74,12 +74,12 @@ def process_callback(
     if schedule:
         response = (
             f"✅ *{schedule} download completed for {result.name!r}*\n\n"
-            f"Process completed in {squire.convert_seconds(result.runtime)}."
+            f"Process completed in {squire.convert_seconds(int(result.runtime))}."
         )
     else:
         response = (
             f"✅ *Download completed for {result.name!r}*\n\n"
-            f"Process completed in {squire.convert_seconds(result.runtime)}."
+            f"Process completed in {squire.convert_seconds(int(result.runtime))}."
         )
     if result.is_playlist:
         # preflight only applies for playlists; and set it 0s as default if there is an error
