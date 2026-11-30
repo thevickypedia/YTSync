@@ -2,6 +2,7 @@ import logging
 import pathlib
 import re
 from datetime import datetime, timedelta, timezone
+from typing import Any, Dict
 
 from pydantic import HttpUrl
 
@@ -11,6 +12,28 @@ from ytsync.remote import transfer
 from ytsync.youtube import checkpoint, downloader, squire
 
 LOGGER = logging.getLogger("ytsync")
+
+
+async def is_playlist(base_url: HttpUrl, preprocessed: squire.PreProcessor, info: Dict[str, Any]) -> bool:
+    """Checks if a given input URL is a playlist.
+
+    See Also:
+        - First check if the ``url_file_map`` (number of files to download) contains more than 1 entry.
+        - Next check if the input url itself contains the keyword "playlist".
+        - Then check if the metadata information contains a ``_type=playlist`` field.
+
+    Args:
+        base_url: Base URL given by the user.
+        preprocessed: Preprocessor object.
+        info: Metadata information block.
+
+    Returns:
+        bool:
+        Returns a boolean flag.
+    """
+    if len(preprocessed.url_file_map) > 1 or "playlist" in str(base_url):
+        return True
+    return info.get("_type", "") == "playlist"
 
 
 async def queue_download(
@@ -32,7 +55,6 @@ async def queue_download(
     destination.mkdir(exist_ok=True, parents=True)
 
     preprocessed = await squire.get_missing_entries(url, ydl, info, destination, source_system)
-    is_playlist = len(preprocessed.url_file_map) > 1
     intended_path = transfer.rsync.get_remote_path(destination) if transfer.rsync.is_enabled else destination
     if not preprocessed.url_file_map:
         if not preprocessed.preflight:
@@ -57,7 +79,7 @@ async def queue_download(
         source_system=source_system,
         input_url=url,
         resolved_urls=list(map(HttpUrl, preprocessed.url_file_map.keys())),
-        is_playlist=is_playlist,
+        is_playlist=await is_playlist(base_url=url, preprocessed=preprocessed, info=info),
         initial_destination=destination,
         final_destination=pathlib.Path(intended_path),
         name=name,
