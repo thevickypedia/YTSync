@@ -282,14 +282,33 @@ async def download(
         LOGGER.info("All transfers completed for %s (successful=%d, failed=%d)", name, transferred, transfer_failed)
         try:
             playlist_id = (
-                await transfer.rsync.create_playlist(destination, extension) if checkpoint_stats.is_playlist else None
+                await transfer.rsync.create_playlist(
+                    destination,
+                    extension,
+                    ordered_files=[
+                        preprocess_stats.url_file_map[url].name
+                        for url in (preprocess_stats.playlist_order or list(preprocess_stats.url_file_map.keys()))
+                        if url in preprocess_stats.url_file_map
+                    ],
+                )
+                if checkpoint_stats.is_playlist
+                else None
             )
         except Exception as error:
             LOGGER.exception("Failed to create remote playlist for %s: %s", name, error)
             playlist_id = "Failed to create remote playlist for {!r}: {}".format(name, error)
     else:
         try:
-            playlist_id = await create_local_playlist(destination, extension) if checkpoint_stats.is_playlist else None
+            playlist_id = (
+                await create_local_playlist(
+                    destination,
+                    extension,
+                    resolved_urls=preprocess_stats.playlist_order if checkpoint_stats.is_playlist else None,
+                    url_file_map=preprocess_stats.url_file_map if checkpoint_stats.is_playlist else None,
+                )
+                if checkpoint_stats.is_playlist
+                else None
+            )
         except Exception as error:
             LOGGER.exception("Failed to create local playlist for %s: %s", name, error)
             playlist_id = "Failed to create playlist for {!r}: {}".format(name, error)
@@ -298,13 +317,41 @@ async def download(
     return checkpoint_stats
 
 
-async def create_local_playlist(destination: pathlib.Path, extension: str) -> str | None:
-    """Create a .m3u file on the local machine."""
+async def create_local_playlist(
+    destination: pathlib.Path,
+    extension: str,
+    resolved_urls: list | None = None,
+    url_file_map: dict | None = None,
+) -> str | None:
+    """Create a .m3u file on the local machine preserving playlist order.
+
+    Args:
+        destination: Destination directory.
+        extension: File extension to filter (e.g., '.mp3' or '.mp4').
+        resolved_urls: List of URLs in playlist order (from metadata).
+        url_file_map: Mapping of URL to filepath.
+    """
     destination = destination.resolve()
     destination.mkdir(parents=True, exist_ok=True)
     filepath = destination / f"{destination.name}.m3u"
+
+    # If we have playlist order information, use it to create the playlist
+    if resolved_urls and url_file_map:
+        files = []
+        for url in resolved_urls:
+            if url in url_file_map:
+                file_path = url_file_map[url]
+                if file_path.exists():
+                    files.append(file_path.name)
+        if files:
+            LOGGER.info("Creating local playlist: %s with %d files (preserving order)", filepath, len(files))
+            with filepath.open("w", encoding="utf-8") as playlist_file:
+                playlist_file.write("\n".join(files) + "\n")
+            return str(filepath)
+
+    # Fallback: use filesystem order (alphabetical by filename)
     if files := [file.name for file in destination.glob(f"*{extension}")]:
-        LOGGER.info("Creating local playlist: %s with %d files", filepath, len(files))
+        LOGGER.info("Creating local playlist: %s with %d files (filesystem order)", filepath, len(files))
         with filepath.open("w", encoding="utf-8") as playlist_file:
             playlist_file.write("\n".join(files) + "\n")
         return str(filepath)

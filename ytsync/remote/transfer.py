@@ -181,19 +181,44 @@ class Rsync:
             raise_error=True,
         )
 
-    async def create_playlist(self, destination: pathlib.Path, extension: str) -> str:
-        """Create a .m3u file on the remote machine, mirroring the local playlist directory."""
+    async def create_playlist(
+        self,
+        destination: pathlib.Path,
+        extension: str,
+        ordered_files: list[str] | None = None,
+    ) -> str:
+        """Create a .m3u file on the remote machine preserving playlist order.
+
+        Args:
+            destination: Local destination directory.
+            extension: File extension (e.g., '.mp3' or '.mp4').
+            ordered_files: List of filenames in playlist order. If not provided, falls back to alphabetical listing.
+        """
         remote_loc = self.get_remote_path(destination)
         filepath = posixpath.join(remote_loc, f"{destination.name}.m3u")
         LOGGER.debug("Remote location: %s", remote_loc)
         LOGGER.info("Playlist file: %s", filepath)
-        cmd = [
-            "ssh",
-            f"{self.remote_user}@{self.remote_host}",
-            f"mkdir -p {shlex.quote(remote_loc)} && "
-            f"cd {shlex.quote(remote_loc)} && "
-            f"ls *{extension} > {shlex.quote(filepath)}",
-        ]
+
+        if ordered_files:
+            # Create playlist content locally and write to remote
+            playlist_content = "\n".join(ordered_files) + "\n"
+            # Use printf to write the playlist content to the remote file
+            cmd = [
+                "ssh",
+                f"{self.remote_user}@{self.remote_host}",
+                f"mkdir -p {shlex.quote(remote_loc)} && "
+                f"printf %s {shlex.quote(playlist_content)} > {shlex.quote(filepath)}",
+            ]
+        else:
+            # Fallback: use ls to list files alphabetically
+            cmd = [
+                "ssh",
+                f"{self.remote_user}@{self.remote_host}",
+                f"mkdir -p {shlex.quote(remote_loc)} && "
+                f"cd {shlex.quote(remote_loc)} && "
+                f"ls *{extension} > {shlex.quote(filepath)}",
+            ]
+
         LOGGER.debug("Command: %s", cmd)
         proc = await asyncio.create_subprocess_shell(
             shlex.join(cmd),

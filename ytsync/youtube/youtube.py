@@ -56,16 +56,29 @@ async def queue_download(
 
     preprocessed = await squire.get_missing_entries(url, ydl, info, destination, source_system)
     intended_path = transfer.rsync.get_remote_path(destination) if transfer.rsync.is_enabled else destination
+    # Use playlist_order for playlist creation (preserves YouTube playlist order)
+    playlist_order = preprocessed.playlist_order or list(preprocessed.url_file_map.keys())
     if not preprocessed.url_file_map:
         if not preprocessed.preflight:
             raise ValueError("Something went wrong! Neither URLs, nor preflight status were received!")
         if transfer.rsync.is_enabled:
+            # Build ordered files from playlist_order, checking which files actually exist
+            url_file_map = preprocessed.url_file_map
+            ordered_files = []
+            for url in playlist_order:
+                if url in url_file_map:
+                    ordered_files.append(url_file_map[url].name)
             await transfer.rsync.create_playlist(
-                destination=destination, extension=".mp3" if source_system.audio_only else ".mp4"
+                destination=destination,
+                extension=".mp3" if source_system.audio_only else ".mp4",
+                ordered_files=ordered_files,
             )
         else:
             await downloader.create_local_playlist(
-                destination=destination, extension=".mp3" if source_system.audio_only else ".mp4"
+                destination=destination,
+                extension=".mp3" if source_system.audio_only else ".mp4",
+                resolved_urls=playlist_order,
+                url_file_map=preprocessed.url_file_map,
             )
         if source_system.api:
             return f"{name!r} with {preprocessed.preflight.total} file(s) is already available at: {intended_path}"
