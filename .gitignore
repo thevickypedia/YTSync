@@ -3,6 +3,10 @@ venv/
 logs/
 __pycache__/
 
+tests/
+*.test
+pytest.ini
+
 .DS_Store
 *.db
 *.env
