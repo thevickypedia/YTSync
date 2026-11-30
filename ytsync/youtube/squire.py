@@ -47,6 +47,9 @@ class PreProcessor:
     total_files: int | None = None
     # Full playlist order (all entries in original playlist order), used for playlist creation
     playlist_order: List[str] | None = None
+    # Full URL->filepath mapping in playlist order (before filtering existing files)
+    # Used for playlist creation when all files already exist
+    ordered_url_file_map: Dict[str, pathlib.Path] | None = None
 
 
 async def filter_existing(
@@ -178,15 +181,19 @@ async def get_missing_entries(
             url_file_map=await filter_existing({str(url): destination}, sfx, source_system),
             preflight=preflight,
             playlist_order=playlist_order,
+            ordered_url_file_map=base_url_file_map,
         )
+
+    # Store the full ordered map BEFORE filtering (used for playlist creation when all files exist)
+    ordered_url_file_map = base_url_file_map
 
     if url_file_map := await filter_existing(base_url_file_map, sfx):
         preflight.unavailable = len(url_file_map)
         preflight.available = len(base_url_file_map) - preflight.unavailable
     else:
         LOGGER.debug(preflight.model_dump(mode="json"))
-        # No files need to be downloaded, but we still have the full playlist order
-        return PreProcessor(url_file_map={}, preflight=preflight, playlist_order=playlist_order)
+        # No files need to be downloaded, but we still have the full playlist order and ordered map
+        return PreProcessor(url_file_map={}, preflight=preflight, playlist_order=playlist_order, ordered_url_file_map=ordered_url_file_map)
 
     # Likely a playlist file
     LOGGER.info(preflight.model_dump(mode="json"))
@@ -194,7 +201,7 @@ async def get_missing_entries(
     # don't care about error count since they'll likely fail to download for the same reason
     if preflight.unavailable:
         return PreProcessor(
-            url_file_map=url_file_map, preflight=preflight, total_files=len(url_file_map), playlist_order=playlist_order
+            url_file_map=url_file_map, preflight=preflight, total_files=len(url_file_map), playlist_order=playlist_order, ordered_url_file_map=ordered_url_file_map
         )
     # If there are more than N% of errors, then let's not take a chance - just try and download the entire playlist
     if preflight.error > preflight.total * (config.env.max_error_threshold / 100):
@@ -205,13 +212,14 @@ async def get_missing_entries(
             url_file_map=await filter_existing({str(url): destination}, sfx),
             preflight=preflight,
             playlist_order=playlist_order,
+            ordered_url_file_map=ordered_url_file_map,
         )
     # Happy path - no unavailability and error rate is within the acceptable bounds
     LOGGER.info(
         "Error count %d is within the acceptable threshold of %d pct", preflight.error, config.env.max_error_threshold
     )
     return PreProcessor(
-        url_file_map=url_file_map, preflight=preflight, total_files=len(url_file_map), playlist_order=playlist_order
+        url_file_map=url_file_map, preflight=preflight, total_files=len(url_file_map), playlist_order=playlist_order, ordered_url_file_map=ordered_url_file_map
     )
 
 

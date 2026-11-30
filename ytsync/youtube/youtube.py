@@ -61,24 +61,36 @@ async def queue_download(
     if not preprocessed.url_file_map:
         if not preprocessed.preflight:
             raise ValueError("Something went wrong! Neither URLs, nor preflight status were received!")
+        # Files already exist - use ordered_url_file_map from preprocessed (already has full playlist order)
+        # Filter to only files that actually exist on disk
+        ordered_url_file_map = preprocessed.ordered_url_file_map or {}
+        sfx = ".mp3" if source_system.audio_only else ".mp4"
+
         if transfer.rsync.is_enabled:
-            # Build ordered files from playlist_order, checking which files actually exist
-            url_file_map = preprocessed.url_file_map
             ordered_files = []
             for url in playlist_order:
-                if url in url_file_map:
-                    ordered_files.append(url_file_map[url].name)
+                if url in ordered_url_file_map:
+                    filepath = ordered_url_file_map[url]
+                    if filepath.exists():
+                        ordered_files.append(filepath.name)
             await transfer.rsync.create_playlist(
                 destination=destination,
-                extension=".mp3" if source_system.audio_only else ".mp4",
+                extension=sfx,
                 ordered_files=ordered_files,
             )
         else:
+            # Build url_file_map with only existing files
+            existing_url_file_map = {}
+            for url in playlist_order:
+                if url in ordered_url_file_map:
+                    filepath = ordered_url_file_map[url]
+                    if filepath.exists():
+                        existing_url_file_map[url] = filepath
             await downloader.create_local_playlist(
                 destination=destination,
-                extension=".mp3" if source_system.audio_only else ".mp4",
+                extension=sfx,
                 resolved_urls=playlist_order,
-                url_file_map=preprocessed.url_file_map,
+                url_file_map=existing_url_file_map,
             )
         if source_system.api:
             return f"{name!r} with {preprocessed.preflight.total} file(s) is already available at: {intended_path}"
