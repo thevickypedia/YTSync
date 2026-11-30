@@ -281,15 +281,12 @@ async def download(
             raise RuntimeError(f"All transfers failed for {name!r}\n{joined}")
         LOGGER.info("All transfers completed for %s (successful=%d, failed=%d)", name, transferred, transfer_failed)
         try:
+            playlist_map_result = await squire.playlist_map(preprocess_stats)
             playlist_id = (
                 await transfer.rsync.create_playlist(
                     destination,
                     extension,
-                    ordered_files=[
-                        preprocess_stats.url_file_map[url].name
-                        for url in (preprocess_stats.playlist_order or list(preprocess_stats.url_file_map.keys()))
-                        if url in preprocess_stats.url_file_map
-                    ],
+                    ordered_files=[v.name for v in playlist_map_result.values()],
                 )
                 if checkpoint_stats.is_playlist
                 else None
@@ -299,12 +296,13 @@ async def download(
             playlist_id = "Failed to create remote playlist for {!r}: {}".format(name, error)
     else:
         try:
+            playlist_map_result = await squire.playlist_map(preprocess_stats)
             playlist_id = (
                 await create_local_playlist(
                     destination,
                     extension,
-                    resolved_urls=preprocess_stats.playlist_order if checkpoint_stats.is_playlist else None,
-                    url_file_map=preprocess_stats.url_file_map if checkpoint_stats.is_playlist else None,
+                    resolved_urls=preprocess_stats.playlist_order,
+                    url_file_map=playlist_map_result,
                 )
                 if checkpoint_stats.is_playlist
                 else None
