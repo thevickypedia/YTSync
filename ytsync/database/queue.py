@@ -188,6 +188,32 @@ async def load_state(now: datetime, include_queue: bool = True) -> Tuple[int, da
     return 0, now
 
 
+async def is_pending(profile_name: str, url: str, audio_only: bool) -> bool:
+    """Whether this profile already has an entry waiting for the given input url.
+
+    Args:
+        profile_name: Takes a profile name as an argument.
+        url: Download URL.
+        audio_only: Boolean flag indicator.
+
+    Returns:
+        bool:
+        Returns a boolean flag to indicate if the download is pending.
+    """
+    async with config.db.connection as connection:
+        row = (
+            connection.cursor()
+            .execute(
+                "SELECT 1 FROM queue WHERE profile_name = ? "
+                "AND json_extract(data, '$.checkpoint.input_url') = ? "
+                "AND json_extract(data, '$.checkpoint.source_system.audio_only') = ? LIMIT 1",
+                (profile_name, url, int(audio_only)),
+            )
+            .fetchone()
+        )
+    return row is not None
+
+
 async def replan(grace: int = 60) -> int:
     """Re-plan the pending queue after downtime, so a backlog doesn't run all at once.
 

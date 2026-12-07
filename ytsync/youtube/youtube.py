@@ -42,6 +42,9 @@ async def queue_download(
     source_system: checkpoint.SourceSystem,
 ) -> str:
     """Queue an input url to download per the next available time."""
+    if await queue.is_pending(source_system.profile_name, str(url), source_system.audio_only):
+        LOGGER.info("%s is already queued for %s; skipping", url, source_system.profile_name)
+        return f"{url} is already queued for download."
     LOGGER.debug("Input URL: %s", url)
     ydl, info = await squire.get_info(str(url))
     name = info.get("title", None) or None
