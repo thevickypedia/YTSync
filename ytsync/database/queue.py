@@ -4,9 +4,9 @@ import logging
 import math
 from collections.abc import AsyncGenerator
 from datetime import datetime, timedelta, timezone
-from typing import Tuple
+from typing import Optional, Tuple
 
-from pydantic import BaseModel
+from pydantic import BaseModel, HttpUrl
 
 from ytsync.modules import config
 from ytsync.youtube import checkpoint, squire
@@ -188,7 +188,7 @@ async def load_state(now: datetime, include_queue: bool = True) -> Tuple[int, da
     return 0, now
 
 
-async def is_pending(profile_name: str, url: str, audio_only: bool) -> bool:
+async def is_pending(profile_name: str, url: HttpUrl, audio_only: bool) -> Optional[Queue]:
     """Whether this profile already has an entry waiting for the given input url.
 
     Args:
@@ -197,21 +197,22 @@ async def is_pending(profile_name: str, url: str, audio_only: bool) -> bool:
         audio_only: Boolean flag indicator.
 
     Returns:
-        bool:
-        Returns a boolean flag to indicate if the download is pending.
+        Optional[Queue]:
+        Returns the Queue object if a row is found in pending state.
     """
     async with config.db.connection as connection:
-        row = (
+        if row := (
             connection.cursor()
             .execute(
-                "SELECT 1 FROM queue WHERE profile_name = ? "
+                "SELECT data FROM queue WHERE profile_name = ? "
                 "AND json_extract(data, '$.checkpoint.input_url') = ? "
                 "AND json_extract(data, '$.checkpoint.source_system.audio_only') = ? LIMIT 1",
-                (profile_name, url, int(audio_only)),
+                (profile_name, str(url), int(audio_only)),
             )
             .fetchone()
-        )
-    return row is not None
+        ):
+            return Queue(**json.loads(row[0]))
+    return None
 
 
 async def replan(grace: int = 60) -> int:
