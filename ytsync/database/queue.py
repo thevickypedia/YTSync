@@ -237,7 +237,7 @@ async def replan(grace: int = 60) -> int:
         async with config.db.connection as connection:
             cursor = connection.cursor()
             rows = cursor.execute("SELECT profile_name, timestamp, data FROM queue ORDER BY timestamp").fetchall()
-        if not rows or rows[0][1] >= (now - timedelta(seconds=grace)).timestamp():
+        if not rows or float(rows[0][1]) >= (now - timedelta(seconds=grace)).timestamp():
             return 0
         used, last_kick = await load_state(now, include_queue=False)
         taken, planned = set(), []
