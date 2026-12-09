@@ -387,6 +387,7 @@ async def add_queue(
         ‣‣ payload: Queue object stored in the database.
     """
     profile = await auth.validate_api_request(apikey)
+    payload.checkpoint.source_system.profile_name = profile.name
     await queue.insert(profile.name, payload)
     return {"ok": True}
 
