@@ -74,9 +74,32 @@ async def get(profile_name: str) -> AsyncGenerator[Queue]:
             data = cursor.execute(
                 "SELECT data FROM queue WHERE profile_name = ? ORDER BY timestamp", (profile_name,)
             ).fetchall()
-    for row in data:
-        if row:
+    if data and data[0]:
+        for row in data:
             yield Queue(**json.loads(row[0]))
+
+
+async def pop_due(now: datetime) -> AsyncGenerator[Queue]:
+    """Atomically remove and return every entry due in the minute of 'now', oldest first.
+
+    Args:
+        now: Datetime object for the current time.
+
+    Yields:
+        Queue:
+        Yields a Queue object for each entry in the database.
+    """
+    cutoff = now.replace(second=0, microsecond=0).timestamp() + 60
+    async with config.db.connection as connection:
+        cursor = connection.cursor()
+        data = cursor.execute(
+            "SELECT timestamp, data FROM queue WHERE timestamp < ? ORDER BY timestamp", (cutoff,)
+        ).fetchall()
+        # Empty dataset may look like [()] - so it is better to check index 0
+        if data and data[0]:
+            cursor.executemany("DELETE FROM queue WHERE timestamp = ?", [(row[0],) for row in data])
+            for row in data:
+                yield Queue(**json.loads(row[1]))
 
 
 async def insert(profile_name: str, queue: Queue) -> None:

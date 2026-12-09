@@ -110,13 +110,10 @@ async def run_queued(now: datetime) -> None:
         - If the current datetime matches the 'scheduled_time', then creates an asynchronous task for download
         - Once a task has been scheduled, the 'process_callback' is added as a callback to notify the user
     """
-    async for q in queue.get(profile_name="*"):
-        scheduled_time = datetime.fromisoformat(q.scheduled_time)
-        if scheduled_time.replace(second=0, microsecond=0) > now:
-            continue
+    async for q in queue.pop_due(now):
+        LOGGER.debug("Submitting an async task to initiate download for '%s'", q.checkpoint.name)
         task = asyncio.create_task(downloader.download(checkpoint_stats=q.checkpoint, preprocess_stats=q.preprocessor))
         task.add_done_callback(functools.partial(callbacks.process_callback, payload=q))
-        await queue.delete(q.checkpoint.source_system.profile_name, q.scheduled_time)
 
 
 async def cleanup_checkpoint() -> None:
