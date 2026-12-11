@@ -69,7 +69,7 @@ async def queue_download(
     preprocessed = await squire.get_missing_entries(url, ydl, info, destination, source_system)
     intended_path = transfer.rsync.get_remote_path(destination) if transfer.rsync.is_enabled else destination
     if not preprocessed.url_file_map:
-        if not preprocessed.preflight:
+        if not preprocessed._preflight:
             raise ValueError("Something went wrong! Neither URLs, nor preflight status were received!")
         sfx = ".mp3" if source_system.audio_only else ".mp4"
         existing_url_file_map = await squire.playlist_map(preprocessed)
@@ -87,10 +87,10 @@ async def queue_download(
                 url_file_map=existing_url_file_map,
             )
         if source_system.api:
-            return f"{name!r} with {preprocessed.preflight.total} file(s) is already available at: {intended_path}"
+            return f"{name!r} with {preprocessed._preflight.total} file(s) is already available at: {intended_path}"
         return (
             "ℹ️ *Already available*\n\n"
-            f"*{name}* with {preprocessed.preflight.total or 1} file(s) is already available at:\n"
+            f"*{name}* with {preprocessed._preflight.total or 1} file(s) is already available at:\n"
             f"`{intended_path}`"
         )
 
@@ -102,7 +102,7 @@ async def queue_download(
         initial_destination=destination,
         final_destination=pathlib.Path(intended_path),
         name=name,
-        preflight=preprocessed.preflight,
+        preflight=preprocessed._preflight,
     )
 
     cooldown = await queue.submit(

@@ -43,7 +43,8 @@ class PreProcessor:
     """
 
     url_file_map: Dict[str, pathlib.Path]
-    preflight: checkpoint.PreFlight
+    # This _preflight object should only be used the construct checkpoint.preflight
+    _preflight: checkpoint.PreFlight
     total_files: int | None = None
     # Full playlist order (all entries in original playlist order), used for playlist creation
     playlist_order: List[str] | None = None
@@ -181,7 +182,7 @@ async def get_missing_entries(
         # No entries found, likely a single video/audio file, no preflight check needed
         LOGGER.debug("No entries found; returning the parent URL as-is")
         return PreProcessor(
-            url_file_map=await filter_existing({str(url): destination}, sfx, source_system), preflight=preflight
+            url_file_map=await filter_existing({str(url): destination}, sfx, source_system), _preflight=preflight
         )
 
     # Preserve the full playlist order from metadata (used for .m3u creation)
@@ -200,7 +201,7 @@ async def get_missing_entries(
         LOGGER.debug(preflight.model_dump(mode="json"))
         return PreProcessor(
             url_file_map=await filter_existing({str(url): destination}, sfx, source_system),
-            preflight=preflight,
+            _preflight=preflight,
             playlist_order=playlist_order,
             ordered_url_file_map=base_url_file_map,
         )
@@ -216,7 +217,7 @@ async def get_missing_entries(
         # No files need to be downloaded, but we still have the full playlist order and ordered map
         return PreProcessor(
             url_file_map={},
-            preflight=preflight,
+            _preflight=preflight,
             playlist_order=playlist_order,
             ordered_url_file_map=ordered_url_file_map,
         )
@@ -228,7 +229,7 @@ async def get_missing_entries(
     if preflight.unavailable:
         return PreProcessor(
             url_file_map=url_file_map,
-            preflight=preflight,
+            _preflight=preflight,
             total_files=len(url_file_map),
             playlist_order=playlist_order,
             ordered_url_file_map=ordered_url_file_map,
@@ -240,7 +241,7 @@ async def get_missing_entries(
         )
         return PreProcessor(
             url_file_map=await filter_existing({str(url): destination}, sfx),
-            preflight=preflight,
+            _preflight=preflight,
             playlist_order=playlist_order,
             ordered_url_file_map=ordered_url_file_map,
         )
@@ -250,7 +251,7 @@ async def get_missing_entries(
     )
     return PreProcessor(
         url_file_map=url_file_map,
-        preflight=preflight,
+        _preflight=preflight,
         total_files=len(url_file_map),
         playlist_order=playlist_order,
         ordered_url_file_map=ordered_url_file_map,
