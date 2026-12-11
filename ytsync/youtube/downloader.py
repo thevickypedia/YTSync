@@ -208,6 +208,13 @@ async def download(
     audio_only = checkpoint_stats.source_system.audio_only
     extension = ".mp3" if audio_only else ".mp4"
     options = generate_params(audio_only=audio_only, destination=destination, stats=stats)
+    if len(url_file_map) == 1 and checkpoint_stats.preflight.total > 1:
+        LOGGER.warning(
+            "'url_file_map' contains a single entry, while the total URLs in preflight is %d",
+            checkpoint_stats.preflight.total,
+        )
+        # yt-dlp's own pacing for whole-playlist runs
+        options.update(sleep_interval=1, max_sleep_interval=3)
     transfer_pool = []
     if transfer.rsync.is_enabled:
         stats.update(
