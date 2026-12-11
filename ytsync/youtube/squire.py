@@ -15,6 +15,7 @@ from ytsync.remote import transfer
 from ytsync.youtube import checkpoint
 
 LOGGER = logging.getLogger("ytsync")
+EXTRACT = asyncio.Semaphore(3)
 
 
 def snake_to_pascal(snake_str: str) -> str:
@@ -296,7 +297,8 @@ async def get_info(url: str) -> Tuple[yt_dlp.YoutubeDL, Dict[str, Any]]:
             info = ydl.extract_info(url, download=False, process=False)
         return ydl, info
 
-    return await asyncio.to_thread(_extract)
+    async with EXTRACT:
+        return await asyncio.to_thread(_extract)
 
 
 def size_converter(byte_size: int | float) -> str:
