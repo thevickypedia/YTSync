@@ -72,8 +72,8 @@ YTSync is a lightweight API, equipped with a Telegram Bot, to download audio/vid
 * **response_timeout**: Maximum number of seconds to wait before timing out the client request. _Defaults to `30`_
 
 ###### Queue Settings
-* **max_sequence**: Number of items to download before injecting `cooldown_interval` delay. _Defaults to `10`_
-* **cooldown_interval**: Number of seconds to wait before processing next in queue. _Defaults to `300`_
+* **max_sequence**: Number of items to download before injecting `cooldown_interval` delay. _Defaults to `20`_
+* **cooldown_interval**: Number of seconds to wait before processing the next batch in queue. _Defaults to `300`_
 
 ###### Analytics Settings [Optional]
 * **checkpoint_retention**: Number of days/weeks/months to retain the checkpoint data (up to `90` days). _Defaults to `3d`_

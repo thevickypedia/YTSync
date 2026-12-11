@@ -203,7 +203,6 @@ async def download(
 
     name = checkpoint_stats.name
     url_file_map = preprocess_stats.url_file_map
-    total_files = preprocess_stats.total_files or len(preprocess_stats.url_file_map)
     destination = checkpoint_stats.initial_destination
     audio_only = checkpoint_stats.source_system.audio_only
     extension = ".mp3" if audio_only else ".mp4"
@@ -267,11 +266,8 @@ async def download(
                 await asyncio.sleep(1)
 
     if len(stats["download_failed"]) == len(url_file_map):
-        if total_files is None:
-            raise RuntimeError(f"Failed to download {name!r}")
-        else:
-            joined = "\n".join(f"• {item}" for item in stats["download_failed"])
-            raise RuntimeError(f"{len(url_file_map)} download(s) failed for {name!r}\n{joined}")
+        joined = "\n".join(f"• {item}" for item in stats["download_failed"])
+        raise RuntimeError(f"{len(url_file_map)} download(s) failed for {name!r}\n{joined}")
     checkpoint_stats.downloaded = stats["downloaded"]
     checkpoint_stats.download_failed = stats["download_failed"]
     if transfer.rsync.is_enabled:
