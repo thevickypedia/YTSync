@@ -98,8 +98,14 @@ async def pop_due(now: datetime) -> AsyncGenerator[Queue]:
         # Empty dataset may look like [()] - so it is better to check index 0
         if data and data[0]:
             cursor.executemany("DELETE FROM queue WHERE timestamp = ?", [(row[0],) for row in data])
-            for row in data:
-                yield Queue(**json.loads(row[1]))
+            connection.commit()
+    for row in data:
+        try:
+            item = Queue(**json.loads(row[1]))
+        except ValueError as error:  # include Pydantic's ValidationError
+            LOGGER.error(error)
+            continue
+        yield item
 
 
 async def insert(profile_name: str, queue: Queue) -> None:
