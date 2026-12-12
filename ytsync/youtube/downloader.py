@@ -207,7 +207,11 @@ async def download(
     audio_only = checkpoint_stats.source_system.audio_only
     extension = ".mp3" if audio_only else ".mp4"
     options = generate_params(audio_only=audio_only, destination=destination, stats=stats)
-    if len(url_file_map) == 1 and checkpoint_stats.preflight.total > 1:
+    if (
+        str(checkpoint_stats.input_url) in url_file_map
+        and len(url_file_map) == 1
+        and checkpoint_stats.preflight.total > 1
+    ):
         LOGGER.warning(
             "'url_file_map' contains a single entry, while the total URLs in preflight is %d",
             checkpoint_stats.preflight.total,
