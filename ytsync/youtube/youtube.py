@@ -47,6 +47,11 @@ async def queue_download(
         local_start = (
             datetime.fromisoformat(queued.scheduled_time).astimezone(tz=config.env.tz).strftime("%a %b %d %Y %H:%M %Z")
         )
+        if source_system.api:
+            return (
+                f"{queued.checkpoint.name!r} with {queued.checkpoint.preflight.total or 1} file(s) "
+                f"is already queued for download at: {local_start}"
+            )
         return (
             "ℹ️ *Already queued*\n\n"
             f"*{queued.checkpoint.name}* with {queued.checkpoint.preflight.total or 1} file(s) is pending.\n\n"
