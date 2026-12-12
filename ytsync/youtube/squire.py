@@ -175,8 +175,10 @@ async def get_missing_entries(
     """
     sfx = ".mp3" if source_system.audio_only else ".mp4"
     preflight = checkpoint.PreFlight()
-    if entries := info.get("entries", []):
-        entries = list(entries)
+    if generator := info.get("entries", []):
+        async with EXTRACT:
+            # noinspection bad-argument-type
+            entries = await asyncio.to_thread(list, generator)
         preflight.total = len(entries)
         LOGGER.debug("Found %d entries", preflight.total)
     else:
