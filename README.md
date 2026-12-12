@@ -72,8 +72,8 @@ YTSync is a lightweight API, equipped with a Telegram Bot, to download audio/vid
 * **response_timeout**: Maximum number of seconds to wait before timing out the client request. _Defaults to `30`_
 
 ###### Queue Settings
-* **max_sequence**: Number of items to download before injecting `cooldown_interval` delay. _Defaults to `20`_
-* **cooldown_interval**: Number of seconds to wait before processing the next batch in queue. _Defaults to `300`_
+* **max_sequence**: Maximum number of files per window. Requests that fit share a window and start together; a larger request is split into batches of this size. _Defaults to `20`_
+* **cooldown_interval**: Number of seconds between the start of one window (or batch) and the start of the next. Measured from the start, not the end. _Defaults to `300`_
 
 ###### Analytics Settings [Optional]
 * **checkpoint_retention**: Number of days/weeks/months to retain the checkpoint data (up to `90` days). _Defaults to `3d`_
@@ -87,12 +87,14 @@ YTSync is a lightweight API, equipped with a Telegram Bot, to download audio/vid
 > For example, if the profile name is `profile1`, audio files are transferred to `remote_user@remote_host:remote_path/audio/profile1` and video files are transferred to `remote_user@remote_host:remote_path/video/profile1`
 
 #### Limitations
-* Environment variables can be read from a `.env` or `.json` file, but docker context only supports `.env` files.
-* Profiles are created by default within the chosen `audio_dir` and `video_dir` directories.
-* YTSync does not support concurrent downloads, and will download sequentially to avoid being throttled/blocked by the source server.
-* YTSync runs on a single process with a single event loop. Blocking operations (metadata lookups, downloads, database I/O) are offloaded to a thread pool via `asyncio.to_thread` so the server stays responsive, but downloads themselves are still processed one at a time, in order; transfers are submitted as soon as each file finishes downloading.
-* YTSync does not support file deletion by design. When a file is removed from a previously synced YouTube playlist, it remains on disk. The only way to remove it is to delete the file(s) manually or delete the entire playlist and sync again.
-  * > Note that playlist files (`.m3u`) are re-created on every `/sync` request with the file list on disk as source of truth.
+* Environment variables can be read from a `.env` or `.json` file, but Docker context supports only `.env` files.
+* Profiles are created by default in the selected `audio_dir` and `video_dir` directories.
+* YTSync paces downloads to avoid being throttled or blocked by the source server: at most `max_sequence` files start per `cooldown_interval`.
+  * > Playlists that start in the same window download side by side. Within a single playlist, files are downloaded one at a time.
+* YTSync runs as a single process with a single event loop. Blocking operations (metadata lookups, downloads, and database I/O) are offloaded to a thread pool using `asyncio.to_thread` to keep the server responsive. Transfers are submitted as soon as each file finishes downloading.
+* YTSync does not support file deletion by design to prevent silent data loss. When a file is removed from a previously synced YouTube playlist, it remains on disk. The only way to remove it is to delete the file(s) manually or delete the entire playlist and sync it again.
+  * > YTSync cannot distinguish between a user deleting a file, an uploader removing it, or YouTube removing it due to copyright restrictions.
+  * > Note that playlist files (`.m3u`) are recreated on every `/sync` request, using the files on disk as the source of truth.
 
 ### SSH setup
 
