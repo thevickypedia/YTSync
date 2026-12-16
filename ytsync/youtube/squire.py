@@ -55,7 +55,7 @@ class PreProcessor:
 
 
 async def playlist_map(preprocess_stats: PreProcessor) -> Dict[str, pathlib.Path]:
-    """Build ordered existing file map from preprocessed stats.
+    """Ordered URL -> filepath map of playlist files that exist (remote when rsync is enabled, else local).
 
     Args:
         preprocess_stats: Preprocessed stats.
@@ -65,14 +65,18 @@ async def playlist_map(preprocess_stats: PreProcessor) -> Dict[str, pathlib.Path
         Returns a dict of all the URLs' and their projected filepath.
     """
     ordered_url_file_map = preprocess_stats.ordered_url_file_map or {}
-    playlist_order = preprocess_stats.playlist_order or list(ordered_url_file_map.keys())
-    existing_url_file_map = {}
-    for url in playlist_order:
-        if url in ordered_url_file_map:
-            filepath = ordered_url_file_map[url]
-            if filepath.exists():
-                existing_url_file_map[url] = filepath
-    return existing_url_file_map
+    playlist_order = preprocess_stats.playlist_order or list(ordered_url_file_map)
+    candidates = {url: ordered_url_file_map[url] for url in playlist_order if url in ordered_url_file_map}
+    if not candidates:
+        LOGGER.warning("No candidates found in ordered url file map")
+        return {}
+    LOGGER.debug("Candidates found in ordered url file map: %s", candidates)
+    if transfer.rsync.is_enabled:
+        existing = await transfer.rsync.remote_files_exist(list(candidates.values()))
+    else:
+        existing = {str(path) for path in candidates.values() if path.is_file()}
+    LOGGER.info("Existing files found: %d; total: %d", len(existing), len(candidates))
+    return {url: path for url, path in candidates.items() if str(path) in existing}
 
 
 async def filter_existing(
