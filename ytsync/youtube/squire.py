@@ -44,7 +44,7 @@ class PreProcessor:
     """
 
     url_file_map: Dict[str, pathlib.Path]
-    # This _preflight object should only be used the construct checkpoint.preflight
+    # This _preflight object should only be used to construct checkpoint.preflight
     _preflight: checkpoint.PreFlight
     total_files: int | None = None
     # Full playlist order (all entries in original playlist order), used for playlist creation
@@ -385,4 +385,6 @@ def convert_seconds(seconds: int | float, n_elem: int = 2) -> str:
         return time_parts[0]
 
     list_ = time_parts[:n_elem]
-    return ", and ".join([", ".join(list_[:-1]), list_[-1]] if len(list_) > 2 else list_)
+    if len(list_) > 2:
+        return ", ".join(list_[:-1]) + f", and {list_[-1]}"
+    return " and ".join(list_)

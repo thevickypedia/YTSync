@@ -31,7 +31,6 @@ async def is_playlist(base_url: HttpUrl, preprocessed: squire.PreProcessor, info
         bool:
         Returns a boolean flag.
     """
-    # TODO: Check playlist order or base filemap
     if len(preprocessed.url_file_map) > 1 or "playlist" in str(base_url):
         return True
     return info.get("_type", "") == "playlist"
@@ -92,7 +91,9 @@ async def queue_download(
                 url_file_map=existing_url_file_map,
             )
         if source_system.api:
-            return f"{name!r} with {preprocessed._preflight.total or 1} file(s) is already available at: {intended_path}"
+            return (
+                f"{name!r} with {preprocessed._preflight.total or 1} file(s) is already available at: {intended_path}"
+            )
         return (
             "ℹ️ *Already available*\n\n"
             f"*{name}* with {preprocessed._preflight.total or 1} file(s) is already available at:\n"

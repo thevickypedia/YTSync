@@ -106,7 +106,7 @@ async def run_queued(now: datetime) -> None:
         now: Current datetime object, this function was triggered for.
 
     See Also:
-        - Iterates through all the queued items (ignoring the past) and matches on the 'scheduled_time'
+        - Iterates through all the queued items (including overdue items) and matches on the 'scheduled_time'
         - If the current datetime matches the 'scheduled_time', then creates an asynchronous task for download
         - Once a task has been scheduled, the 'process_callback' is added as a callback to notify the user
     """

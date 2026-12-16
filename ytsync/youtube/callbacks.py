@@ -97,7 +97,7 @@ def process_callback(
         total = result.transferred + result.transfer_failed
         response += (
             f"\n\n{len(result.transferred)} / {len(total)} transferred to "
-            f"{transfer.rsync.remote_host}:{transfer.rsync.remote_path}"
+            f"`{transfer.rsync.remote_host}:{transfer.rsync.remote_path}`"
         )
         if result.transfer_failed:
             joined = "\n".join(f"• {item}" for item in result.transfer_failed)

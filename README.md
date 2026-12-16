@@ -16,7 +16,7 @@ YTSync is a lightweight API, equipped with a Telegram Bot, to download audio/vid
 * Users can switch between webhooks and long-polling through the API
 * Multi-profile support — isolate API keys, Telegram bot credentials, and storage per profile
 * Recurring, schedule-based playlist tracking (hourly/daily/weekly/monthly) via Telegram or API
-* Sequential downloads (to prevent requests being throttled/blocked)
+* Paced downloads (to prevent requests being throttled/blocked)
 * Built-in retry mechanism with an exponential backoff factor for remote transfers
 * Automatically deletes [Optional] local files after transferring to a remote server
 * Built-in support to check file presence on the remote server before requesting download/file-transfer
@@ -91,7 +91,7 @@ YTSync is a lightweight API, equipped with a Telegram Bot, to download audio/vid
 * YTSync runs as a single process with a single event loop. Blocking operations (metadata lookups, downloads, and database I/O) are offloaded to a thread pool using `asyncio.to_thread` to keep the server responsive. Transfers are submitted as soon as each file finishes downloading.
 * YTSync does not support file deletion by design to prevent silent data loss. When a file is removed from a previously synced YouTube playlist, it remains on disk. The only way to remove it is to delete the file(s) manually or delete the entire playlist and sync it again.
   * > YTSync cannot distinguish between a user deleting a file, an uploader removing it, or YouTube removing it due to copyright restrictions.
-  * > Note that playlist files (`.m3u`) are recreated on every `/sync` request, using the files on disk as the source of truth.
+  * > Note that playlist files (`.m3u`) are recreated on every `/sync` request, retaining the order of the playlist in YouTube.
 
 ### SSH setup
 
