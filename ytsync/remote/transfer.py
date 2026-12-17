@@ -200,34 +200,27 @@ class Rsync:
         LOGGER.info("Playlist file: %s", filepath)
 
         if ordered_files:
-            # Create playlist content locally and write to remote
-            playlist_content = "\n".join(ordered_files) + "\n"
-            # Use printf to write the playlist content to the remote file
-            cmd = [
-                "ssh",
-                f"{self.remote_user}@{self.remote_host}",
-                f"mkdir -p {shlex.quote(remote_loc)} && "
-                f"printf %s {shlex.quote(playlist_content)} > {shlex.quote(filepath)}",
-            ]
+            # Content goes over stdin, so playlist size isn't bound by argument-length limits
+            payload = ("\n".join(ordered_files) + "\n").encode()
+            remote_cmd = f"mkdir -p {shlex.quote(remote_loc)} && cat > {shlex.quote(filepath)}"
         else:
-            # Fallback: use ls to list files alphabetically, excluding macOS AppleDouble (._*) files
-            cmd = [
-                "ssh",
-                f"{self.remote_user}@{self.remote_host}",
-                f"mkdir -p {shlex.quote(remote_loc)} && "
-                f"cd {shlex.quote(remote_loc)} && "
-                f"ls *{extension} 2>/dev/null | grep -v '^\\._' > {shlex.quote(filepath)}",
-            ]
-
+            # Fallback: alphabetical listing, excluding macOS AppleDouble (._*) files
+            payload = None
+            remote_cmd = (
+                f"mkdir -p {shlex.quote(remote_loc)} && cd {shlex.quote(remote_loc)} && "
+                f"ls *{extension} 2>/dev/null | grep -v '^\\._' > {shlex.quote(filepath)}"
+            )
+        cmd = ["ssh", f"{self.remote_user}@{self.remote_host}", remote_cmd]
         LOGGER.debug("Command: %s", cmd)
-        proc = await asyncio.create_subprocess_shell(
-            shlex.join(cmd),
+        proc = await asyncio.create_subprocess_exec(
+            *cmd,
+            stdin=asyncio.subprocess.PIPE if payload else None,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
         try:
             _stdout, stderr = await asyncio.wait_for(
-                proc.communicate(),
+                proc.communicate(input=payload),
                 timeout=config.env.max_timeout,
             )
         except asyncio.TimeoutError:
