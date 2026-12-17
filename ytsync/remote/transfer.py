@@ -108,7 +108,7 @@ class Rsync:
             existing = set()
             for line in stdout.decode().splitlines():
                 try:
-                    existing.add(local_paths[int(line)])
+                    existing.add(str(local_paths[int(line)]))
                 except (ValueError, IndexError):
                     # Unexpected output from the remote shell.
                     continue
