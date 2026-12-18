@@ -41,6 +41,7 @@ async def queue_download(
     source_system: checkpoint.SourceSystem,
 ) -> str:
     """Queue an input url to download per the next available time."""
+    queue_text = "queued for download and transfer" if transfer.rsync.is_enabled else "queued for download"
     if queued := await queue.is_pending(source_system.profile_name, url, source_system.audio_only):
         LOGGER.info("%s is already queued for %s; skipping", url, source_system.profile_name)
         local_start = (
@@ -49,11 +50,11 @@ async def queue_download(
         if source_system.api:
             return (
                 f"{queued.checkpoint.name!r} with {queued.checkpoint.preflight.total or 1} file(s) "
-                f"is already queued for download at: {local_start}"
+                f"is already {queue_text} at: {local_start}"
             )
         return (
             "ℹ️ *Already queued*\n\n"
-            f"*{queued.checkpoint.name}* with {queued.checkpoint.preflight.total or 1} file(s) is pending.\n\n"
+            f"*{queued.checkpoint.name}* with {queued.checkpoint.preflight.total or 1} file(s) is {queue_text}.\n\n"
             f"*Scheduled Start*: `{local_start}`\n\n"
             f"*Intended Path*: `{queued.checkpoint.final_destination}`"
         )
@@ -125,20 +126,23 @@ async def queue_download(
         parsed_len = f" - {preprocessed.total_files} file(s) "
     if cooldown == 0:
         if source_system.api:
-            txt = f"{name!r}{parsed_len}has been queued for download."
+            txt = f"{name!r}{parsed_len}has been {queue_text}."
         else:
-            txt = f"✅ *Download queued*\n\n*{name}*{parsed_len}queued for download."
+            txt = f"✅ *Download queued*\n\n*{name}*{parsed_len}{queue_text}."
     else:
         zoned_time = scheduled_time.astimezone(config.env.tz)
         t_string = zoned_time.strftime("%a %b %d %H:%M %Y %Z")
         if source_system.api:
-            txt = f"{name!r}{parsed_len}will be queued for download at {t_string!r}"
+            txt = f"{name!r}{parsed_len}will be {queue_text} at {t_string!r}"
         else:
-            txt = f"✅ *Download queued*\n\n*{name}*{parsed_len}will be queued for download at {t_string}"
+            txt = f"✅ *Download queued*\n\n*{name}*{parsed_len}will be {queue_text} at {t_string}"
 
     # Add a text block about callback notification when 'source_system' is 'telegram'
     if source_system.telegram:
         spacer = " " if source_system.api else "\n\n"
-        txt += f"{spacer}You will receive a notification to {source_system.telegram.id!r} when the process completes."
+        txt += (
+            f"{spacer}You will receive a notification at @{source_system.telegram.username} "
+            f"({source_system.telegram.id!r}) when the process completes."
+        )
 
     return txt

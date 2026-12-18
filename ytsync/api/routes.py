@@ -45,7 +45,7 @@ async def telegram_webhook(request: Request):
         request.headers.get("host"),
     )
     try:
-        response = await request.json()
+        request_json = await request.json()
     except JSONDecodeError as error:
         LOGGER.error(error)
         raise HTTPException(
@@ -55,19 +55,17 @@ async def telegram_webhook(request: Request):
     # Ensure only the owner who set the webhook can interact with the Bot
     if not await auth.two_factor(request):
         LOGGER.error("Request received from a non-webhook source")
-        LOGGER.error(response)
+        LOGGER.error(request_json)
         raise HTTPException(status_code=HTTPStatus.FORBIDDEN.real, detail=HTTPStatus.FORBIDDEN.phrase)
-    if response.get("healthcheck", False) is True:
+    if request_json.get("healthcheck", False) is True:
         LOGGER.info("Received a healthcheck request")
         return {"status": "ok"}
-    if payload := response.get("message"):
-        LOGGER.debug(response)
+    if payload := request_json.get("message"):
+        LOGGER.debug(request_json)
         await bot.process_request(payload)
     else:
-        raise HTTPException(
-            status_code=HTTPStatus.UNPROCESSABLE_ENTITY.real,
-            detail=HTTPStatus.UNPROCESSABLE_ENTITY.phrase,
-        )
+        LOGGER.warning("Telegram webhook invalid request JSON: %s", request_json)
+    return None
 
 
 async def api_set_webhook(
