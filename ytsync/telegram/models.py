@@ -14,7 +14,7 @@ class Chat(BaseModel):
     last_name: str | None = None
     id: int
     type: str | None = None
-    username: str
+    username: str | None = None
     is_bot: bool
     language_code: str | None = None
 

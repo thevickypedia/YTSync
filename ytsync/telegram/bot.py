@@ -308,19 +308,20 @@ async def authenticate(chat: models.Chat) -> bool:
         bool:
         Returns a boolean to indicate whether the user is authenticated.
     """
+    identifier = chat.username or chat.first_name
     if chat.is_bot:
-        LOGGER.error("Bot request from %s", chat.username)
+        LOGGER.error("Bot request from %s", identifier or "bot")
         await send_message(
             chat_id=chat.id,
-            response=f"Sorry {chat.first_name or 'bot'}! I can't process your request.",
+            response=f"Sorry {identifier or 'bot'}! I can't process your request.",
         )
         return False
     for profile in config.env.profiles:
-        if chat.id == profile.bot_chat_id and chat.username == profile.bot_username:
+        if chat.id == profile.bot_chat_id:
             return True
     else:
-        LOGGER.error("Unauthorized chatID [%d] or userName [%s]", chat.id, chat.username)
-        await send_message(chat_id=chat.id, response=f"401 Unauthorized user: ({chat.username})")
+        LOGGER.error("Unauthorized chatID [%d] - %s", chat.id, identifier)
+        await send_message(chat_id=chat.id, response=f"401 Unauthorized user: ({identifier})")
         return False
 
 
@@ -344,7 +345,7 @@ async def verify_timeout(chat: models.Chat) -> bool:
     # Format the datetime objects
     request_time = local_dt.strftime("%m-%d-%Y %H:%M:%S")
     processed_time = current_dt.strftime("%m-%d-%Y %H:%M:%S")
-    LOGGER.warning("Request timed out [%s] for %s", request_time, chat.username)
+    LOGGER.warning("Request timed out [%s] for %s", request_time, chat.username or chat.first_name)
     await reply_to(
         chat.id,
         chat.message_id,
@@ -436,7 +437,7 @@ async def process_text(chat: models.Chat, data_class: models.Text) -> None:
         chat: Required section of the payload as a Chat object.
         data_class: Required section of the payload as a Text object.
     """
-    profile = config.get_profile_by_bot_user(username=chat.username)
+    profile = config.get_profile_by_bot_id(chat_id=chat.id)
     if data_class.text:
         data_class.text = data_class.text.strip()
     else:

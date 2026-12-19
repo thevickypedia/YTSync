@@ -140,9 +140,11 @@ async def queue_download(
     # Add a text block about callback notification when 'source_system' is 'telegram'
     if source_system.telegram:
         spacer = " " if source_system.api else "\n\n"
-        txt += (
-            f"{spacer}You will receive a notification at @{source_system.telegram.username} "
-            f"({source_system.telegram.id!r}) when the process completes."
+        tele_src = (
+            f"@{source_system.telegram.username}"
+            if source_system.telegram.username
+            else f"{source_system.telegram.id!r}"
         )
+        txt += f"{spacer}You will receive a notification at {tele_src} when the process completes."
 
     return txt

@@ -69,17 +69,16 @@ class Profile(BaseModel):
     # API access
     apikey: str
     # Telegram bot
-    bot_username: str
     bot_chat_id: int
 
 
-def get_profile_by_bot_user(username: str) -> Profile:
+def get_profile_by_bot_id(chat_id: int) -> Profile:
     """Get profile by username."""
     for profile in env.profiles:
-        if profile.bot_username == username:
+        if profile.bot_chat_id == chat_id:
             return profile
     else:
-        raise ValueError(f"Profile for username {username!r} not found")
+        raise ValueError(f"Profile for chat_id {chat_id!r} not found")
 
 
 class EnvConfig(pydantic_config.PydanticEnvConfig):
