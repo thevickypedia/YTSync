@@ -21,6 +21,8 @@ class APISource(BaseModel):
     """
 
     host: str | IPv4Address
+    x_fwd_for: str | None = None
+    x_fwd_host: str | None = None
     host_header: str | HttpUrl | None = None
 
 

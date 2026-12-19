@@ -207,12 +207,11 @@ async def api_delete_trackers(
     )
 
 
-async def telegram_source(chat_id: int, profile_name: str) -> telegram_models.Chat:
+async def telegram_source(chat_id: int) -> telegram_models.Chat:
     """Creates a Telegram Chat object for the given chat_id.
 
     Args:
         chat_id: Chat ID of the user to send the notification to.
-        profile_name: Name of the profile associated with the request.
 
     Returns:
         telegram_models.Chat:
@@ -222,7 +221,6 @@ async def telegram_source(chat_id: int, profile_name: str) -> telegram_models.Ch
         message_id=0,  # API trigger will not have an actual 'message_id' to respond to
         date=int(time.time()),
         id=chat_id,  # Assuming user's input is a valid chat_id
-        username=profile_name,  # Placeholder
         is_bot=False,
     )
 
@@ -245,29 +243,28 @@ async def download(
         ‣‣ 'chat_id' is optional to send a telegram notification when the download completes/fails.
     """
     profile = await auth.validate_api_request(apikey)
+    api_source = checkpoint.APISource(
+        host=request.client.host,
+        host_header=request.headers.get("host"),
+        x_fwd_for=request.headers.get("x-forwarded-for"),
+        x_fwd_host=request.headers.get("x-forwarded-host"),
+    )
     try:
-        if body.chat_id:
-            # Priority 1: If the request body has a chat_id, use it to create a Telegram source system
+        # If profile has a bot_chat_id, use it to configure source system
+        # TODO: This override will void responses tailored for source_system.api
+        if profile.bot_chat_id:
+            LOGGER.info("Processing API request with source system as Telegram for ID: %s", profile.bot_chat_id)
+            LOGGER.info("Original API Source: %s", api_source)
+            config.get_profile_by_bot_id(profile.bot_chat_id)
             source = checkpoint.SourceSystem(
                 profile_name=profile.name,
-                telegram=await telegram_source(body.chat_id, profile.name),
-                audio_only=body.audio_only,
-            )
-        elif profile.bot_chat_id:
-            # Priority 2: If the profile has a bot_chat_id, use it to create a Telegram source system
-            source = checkpoint.SourceSystem(
-                profile_name=profile.name,
-                telegram=await telegram_source(profile.bot_chat_id, profile.bot_username or profile.name),
+                telegram=await telegram_source(profile.bot_chat_id),
                 audio_only=body.audio_only,
             )
         else:
-            # Fallback: Use the request's client host and headers to create an API source system
             source = checkpoint.SourceSystem(
                 profile_name=profile.name,
-                api=checkpoint.APISource(
-                    host=request.client.host,
-                    host_header=request.headers.get("host"),
-                ),
+                api=api_source,
                 audio_only=body.audio_only,
             )
         response = await asyncio.wait_for(
@@ -277,7 +274,7 @@ async def download(
         raise HTTPException(status_code=HTTPStatus.OK.real, detail=response)
     except (ValueError, AssertionError) as error:
         LOGGER.exception(error)
-        raise HTTPException(status_code=HTTPStatus.INTERNAL_SERVER_ERROR.real, detail=str(error))
+        raise HTTPException(status_code=HTTPStatus.EXPECTATION_FAILED.real, detail=HTTPStatus.EXPECTATION_FAILED.phrase)
     except DownloadError as error:
         LOGGER.exception(error)
         raise HTTPException(status_code=HTTPStatus.EXPECTATION_FAILED.real, detail=str(error))
