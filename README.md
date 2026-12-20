@@ -25,35 +25,39 @@ YTSync is a lightweight API, equipped with a Telegram Bot, to download audio/vid
 ### Environment variables
 > YTSync can be configured using environment variables, which can be set in a `.env` (`SECRETS_PATH`) or `.env.json` (`CONFIG_PATH`) file.
 
-###### Server Settings
+##### Server Settings
 * **host**: Hostname to run API server. _Defaults to `0.0.0.0` [OR] `localhost`_
 * **port**: Port number to run the API server. _Defaults to `4483`_
 * **tz**: IANA time zone identifier. _Defaults to server's local timezone_
 * **log_config**: Dict config or filepath for log configuration. _Defaults to `logging.basicConfig`_
 
-###### Profile Settings
-* **name**: Name of the profile.
-* **apikey**: Key to access via API. _Required for API access_
-* **bot_chat_id**: Telegram chat ID allowed to use this profile's bot. _Required for telegram access_
-* **bot_username**: Telegram username allowed to use this profile's bot. _Required for telegram access_
-> **Note**: Each profile maps to exactly one Telegram chat ID/username pair. To allow multiple Telegram users, define multiple profiles.
+##### Profile Settings
+* **profiles**: List of `Profile` objects. _**Mandatory**_
+  * **name**: Name of the profile.
+  * **apikey**: Key to access via API.
+  * **bot_chat_id**: Telegram chat ID allowed to use this profile's bot.
+> **Note**: Each profile can have ONLY one Telegram chat ID authorized.
 
-###### Telegram Settings
-* **bot_token**: Telegram bot token. _Required for telegram access_
-* **poll_interval**: Number of seconds between each request to poll. Defaults to `2`
+##### Telegram Settings
+* **bot_token**: Telegram bot token. _**Mandatory**_
+
+###### Long Polling (Default)
+* **poll_interval**: Number of seconds between each request to poll. _Defaults to `2`_
+
+###### Webhook (Preferred)
 * **bot_webhook**: Telegram bot webhook URL. [Optional]
 * **bot_webhook_ip**: Webhook IP address. [Optional]
 * **bot_endpoint**: API endpoint to serve the webhook. _Defaults to `/telegram-webhook`_
 * **bot_secret**: Secret key to verify webhook requests. [Optional]
 * **bot_certificate**: Certificate filepath for webhook server (in case of self-signed certificate) [Optional]
 
-###### yt-dlp Settings [Optional]
+##### yt-dlp Settings [Optional]
 * **download_tester**: Boolean flag to skip download, and create placeholder files for testing. _Defaults to `False`_
 * **cookie_file**: Path to the cookie file.
 * **source_address**: IP address for the requesting source.
 * **proxy_url**: URL of the proxy server.
 
-###### FileIO Settings
+##### FileIO Settings
 * **data_dir**: Directory to store the database. _Defaults to `data`_
 * **logs_dir**: Directory to store logs. _Defaults to `logs`_
 * **audio_dir**: Directory to store audio files. _Defaults to `audio`_
@@ -61,21 +65,21 @@ YTSync is a lightweight API, equipped with a Telegram Bot, to download audio/vid
 > **Note**: `audio_dir` and `video_dir` are the base directories, under which each profile gets its own subdirectory<br>
 > For example, if the profile name is `profile1`, audio files are stored in `audio/profile1` and video files are stored in `video/profile1`
 
-###### Tolerance Settings
+##### Tolerance Settings
 * **max_retries**: Maximum number of retries for rsync and telegram polling. _Defaults to `10`_
 * **max_timeout**: Maximum number of seconds to wait before timing out CLI downloads, rsync transfers, and other remote SSH operations. _Defaults to `60`_
 * **backoff_factor**: Back off factor between each retry attempt. _Defaults to `3`_
 * **max_error_threshold**: Percentage of individual URLs to verify before downloading the entire playlist. _Defaults to `30`_
 * **response_timeout**: Maximum number of seconds to wait before timing out the client request. _Defaults to `30`_
 
-###### Queue Settings
+##### Queue Settings
 * **max_sequence**: Maximum number of files per window. Requests that fit share a window and start together; a larger request is split into batches of this size. _Defaults to `20`_
 * **cooldown_interval**: Number of seconds between the start of one window (or batch) and the start of the next. Measured from the start, not the end. _Defaults to `300`_
 
-###### Analytics Settings [Optional]
+##### Analytics Settings [Optional]
 * **checkpoint_retention**: Number of days/weeks/months to retain the checkpoint data (up to `90` days). _Defaults to `3d`_
 
-###### Remote Settings [Optional]
+##### Remote Settings [Optional]
 * **remote_host**: Hostname [OR] IP address of the remote server.
 * **remote_user**: Username to connect to the remote server.
 * **remote_path**: Directory path on the remote server, to transfer downloaded files to.
@@ -83,7 +87,7 @@ YTSync is a lightweight API, equipped with a Telegram Bot, to download audio/vid
 > **Note**: `remote_path` is the base directory, under which the local structure is mirrored by profile and media type<br>
 > For example, if the profile name is `profile1`, audio files are transferred to `remote_user@remote_host:remote_path/audio/profile1` and video files are transferred to `remote_user@remote_host:remote_path/video/profile1`
 
-#### Limitations
+### Limitations
 * Environment variables can be read from a `.env` or `.json` file, but Docker context supports only `.env` files.
 * Profiles are created by default in the selected `audio_dir` and `video_dir` directories.
 * YTSync paces downloads to avoid being throttled or blocked by the source server: at most `max_sequence` files start per `cooldown_interval`.
@@ -104,12 +108,17 @@ ssh user@receiver_ip
 
 ### Docker
 
-> Mount the local `~/.ssh` volume to allow reading known hosts
+###### Local Server
+```shell
+docker run thevickypedia/ytsync
+```
+
+###### Remote Server (Assuming [SSH setup] is done)
 ```shell
 docker run \
   -v ~/.ssh/id_ed25519:/root/.ssh/id_ed25519:ro \
   -v ~/.ssh/known_hosts:/root/.ssh/known_hosts:ro \
-  ytsync
+  thevickypedia/ytsync
 ```
 
 ## Linting
@@ -130,6 +139,11 @@ pre-commit run --all-files
 
 [https://pypi.org/project/YTSync/][pypi]
 
+## Docker Hub
+[![docker-module][docker-hub-logo]][docker-hub]
+
+https://hub.docker.com/r/thevickypedia/ytsync
+
 ## License & copyright
 
 &copy; Vignesh Rao
@@ -140,3 +154,6 @@ Licensed under the [MIT License][license]
 [pypi]: https://pypi.org/project/YTSync/
 [pypi-repo]: https://packaging.python.org/tutorials/packaging-projects/
 [pypi-repo-logo]: https://img.shields.io/badge/Software%20Repository-pypi-1f425f.svg
+[docker-hub]: https://docs.docker.com/docker-hub/
+[docker-hub-logo]: https://img.shields.io/badge/Container%20Orchestration-Docker%20Hub-008bff.svg
+[SSH Setup]: https://github.com/thevickypedia/YTSync#ssh-setup
