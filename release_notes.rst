@@ -1,6 +1,43 @@
 Release Notes
 =============
 
+v4.0.0 (12/19/2026)
+-------------------
+- `4fd838b <https://github.com/thevickypedia/YTSync/commit/4fd838b9952fbbd29c3b9aad866fe53c657509b2>`_ chore: Release ``v4.0.0``
+- `973b495 <https://github.com/thevickypedia/YTSync/commit/973b49561192d44e9bef600084e421af3db296d3>`_ docs: Update README.md
+- `9d90799 <https://github.com/thevickypedia/YTSync/commit/9d90799c5aa8efe5b24cf9e9f875eb0e4ef24aab>`_ perf: Remove ``chat_id`` from request body on ``POST /download`` endpoint
+- `8df9931 <https://github.com/thevickypedia/YTSync/commit/8df9931cb085d4b76308386f54e3b8deb9b0be18>`_ refactor: Make bot username an optional entity
+- `bcd6968 <https://github.com/thevickypedia/YTSync/commit/bcd6968f90cc02902db96ed8d8a87f3342006b0e>`_ perf: Minor improvements on response messages
+- `7c34075 <https://github.com/thevickypedia/YTSync/commit/7c34075fb5a04a6a28a54b1016daf4145fa8c659>`_ perf: Pipe playlist content to rsync via stdin instead of passing it as a single shell argument
+- `4e91b0d <https://github.com/thevickypedia/YTSync/commit/4e91b0d709c06d1fea970feebfeea43aba07b892>`_ fix: Remote ``.m3u`` files not retaining YT playlist order
+- `5a56bc1 <https://github.com/thevickypedia/YTSync/commit/5a56bc1070e185b71f0759cad2f18b571e1d9e07>`_ chore: Update docstrings; README.md and fix some minor typos
+- `8d5d235 <https://github.com/thevickypedia/YTSync/commit/8d5d235b008771872d83a1a181ca9361071187f9>`_ fix: Avoid rsync files getting truncated due to local temp check
+- `4556b4a <https://github.com/thevickypedia/YTSync/commit/4556b4ac8ec4db261ff528b64179d63ade90131a>`_ fix: Add a fallback value for total files during queued response
+- `6b759ef <https://github.com/thevickypedia/YTSync/commit/6b759eface9919dbc07a306e85496d813f1c1f2f>`_ fix: Update incorrect supported version in project metadata and README.md
+- `66efc95 <https://github.com/thevickypedia/YTSync/commit/66efc95a6db2143526dab7e58ff26837dd15e1f7>`_ chore: Update README.md
+- `f643bb9 <https://github.com/thevickypedia/YTSync/commit/f643bb997da474cbffb2df1830f97d9476f3571c>`_ refactor: Add a plain text response when source system is API and download is already queued
+- `697416f <https://github.com/thevickypedia/YTSync/commit/697416faa0c32906a6cc5885fb7c65c87c2230c4>`_ perf: Process yt-dlp's lazy iteration with async and a semaphore lock
+- `8bf7aef <https://github.com/thevickypedia/YTSync/commit/8bf7aefaba266a6481a9bfe6664a49afab6ea776>`_ fix: Remove false warning when using yt-dlp's built in pacing for entire playlist downloads
+- `c570aaa <https://github.com/thevickypedia/YTSync/commit/c570aaa2110b5504d6cba81cd858dfd5ea00baed>`_ perf: Avoid holding database connection when queue item is yielded
+- `c877f4f <https://github.com/thevickypedia/YTSync/commit/c877f4f51448276f96e60a3b95ba69834362fe98>`_ refactor: Remove dead code and update stale comments
+- `448a5b8 <https://github.com/thevickypedia/YTSync/commit/448a5b877195e6d364786bb8574a75ea68a660d6>`_ perf: Add a pacing logic when error threshold exceeds and a playlist download is treated as a single entity
+- `93a6ab6 <https://github.com/thevickypedia/YTSync/commit/93a6ab60415d32e5c01d9438e8cf8babb9b9f285>`_ perf: Add a ``Semaphore`` limit to avoid trackers stalling the database
+- `5d70468 <https://github.com/thevickypedia/YTSync/commit/5d7046880340c15f6cc2418168ed80b7a255303f>`_ refactor: Make ``preflight`` in ``PreProcessor`` an internal member
+- `26f4dd1 <https://github.com/thevickypedia/YTSync/commit/26f4dd11eca908960efba53f3b3de24043591fb0>`_ fix: Remove a leak where cross users can control queue insertion
+- `941c115 <https://github.com/thevickypedia/YTSync/commit/941c115a99b0e496cb00dc3484f80601259c50f5>`_ fix: Avoid ``run_queued`` duplicate dispatch due to DB lock timeout or a race condition
+- `3f0c6d1 <https://github.com/thevickypedia/YTSync/commit/3f0c6d11dfbd36de7b0c7e3a974378695f7ab0f9>`_ fix: Breaking ``str >= float`` comparison
+- `785c326 <https://github.com/thevickypedia/YTSync/commit/785c32628b50490ba6052d42553da977be96a1b9>`_ feat: Add more information in the response for a request that's already queued
+- `46ce5a0 <https://github.com/thevickypedia/YTSync/commit/46ce5a067caa94981054ff8e30f7a739283fa7f6>`_ perf: Avoid same playlists getting queued repeatedly
+- `3aeba1b <https://github.com/thevickypedia/YTSync/commit/3aeba1b2ac3ee1088b481b33acfc158aa1da728f>`_ refactor: Remove floating notation in response messages for process completion
+- `e5f9dd3 <https://github.com/thevickypedia/YTSync/commit/e5f9dd3f9152ebdc37570446498bb6456bc81edc>`_ refactor: Modify playlist mapper to improve code reusability
+- `faa1971 <https://github.com/thevickypedia/YTSync/commit/faa1971d3ad91c072f8500a285020b69b03ed44d>`_ feat: Preserve YouTube playlist order even when all files in a playlist already exist
+- `96c6b3e <https://github.com/thevickypedia/YTSync/commit/96c6b3e09d796cafb1d2c113da2b3dffb9a35308>`_ fix: Excluding macOS AppleDouble ``(._*)`` files in playlist entries
+- `5a30e03 <https://github.com/thevickypedia/YTSync/commit/5a30e036cf18b41725c5bdf216a5a0bc49a79c9b>`_ feat: Preserve the playlist order in YouTube
+- `fa4ac7d <https://github.com/thevickypedia/YTSync/commit/fa4ac7d75b282150941b4c3d820858caf8bb8a4d>`_ refactor: Output the human-readable duration instead of just sending raw N of seconds
+- `b19dc7c <https://github.com/thevickypedia/YTSync/commit/b19dc7cb293df312f649dc92293a20b4e2786e45>`_ perf: Make verifying ``is_playlist`` more accurate
+- `2637cb3 <https://github.com/thevickypedia/YTSync/commit/2637cb36a659301b07511203b05d2a14b4edb21a>`_ chore: Update ``.gitignore`` for WIP unit tests and code coverage
+- `ed1caeb <https://github.com/thevickypedia/YTSync/commit/ed1caeb436d3be4dbfdd39fb820bf231ecdcd21a>`_ chore: Update release notes for v3.0.0
+
 v3.0.0 (11/22/2026)
 -------------------
 - `39f5b27 <https://github.com/thevickypedia/YTSync/commit/39f5b271617449ff5ce0eec7b48257b48f8111a6>`_ chore: Release ``v3.0.0``
