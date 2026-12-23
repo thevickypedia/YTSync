@@ -46,7 +46,7 @@ YTSync is a lightweight API, equipped with a Telegram Bot, to download audio/vid
 
 ###### Webhook (Preferred)
 * **bot_webhook**: Telegram bot webhook URL. [Optional]
-* **bot_webhook_ip**: Webhook IP address. [Optional]
+* **bot_webhook_ip**: Webhook IP address. _(Can either be an IPv4 address [OR] `"auto"` to let YTSync resolve it with `bot_webhook` url)_ [Optional]
 * **bot_endpoint**: API endpoint to serve the webhook. _Defaults to `/telegram-webhook`_
 * **bot_secret**: Secret key to verify webhook requests. [Optional]
 * **bot_certificate**: Certificate filepath for webhook server (in case of self-signed certificate) [Optional]

@@ -52,7 +52,7 @@ async def set_webhook(
     Args:
         webhook: The webhook URL to set.
         secret_token: The secret token to set for the webhook.
-        webhook_ip: The IP address to set for the webhook.
+        webhook_ip: IP address to set for the webhook [OR] "auto" to auto-resolve the IP based on the provided webhook.
 
     References:
         https://core.telegram.org/bots/api#setwebhook

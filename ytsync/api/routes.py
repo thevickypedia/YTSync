@@ -83,6 +83,7 @@ async def api_set_webhook(
         ‣‣ 'webhook' endpoint should match the 'bot_endpoint' environment variable set during startup.
         ‣‣ 'secret_token' is required to authenticate the incoming request to avoid man-in-the-middle attacks.
         ‣‣ 'webhook_ip' is optional; useful for bots behind a NAT or complex network configurations.
+            ‣‣ Set 'webhook_ip' to "auto" to auto-resolve the IP based on the 'webhook' endpoint.
     """
     await auth.validate_bot_request(apikey)
     # Invalid URL scheme - only 'https' is accepted
