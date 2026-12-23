@@ -422,7 +422,7 @@ async def get_channel() -> str:
     if config.telegram_beat.poll_for_messages:
         txt += "Polling"
     elif config.env.bot_webhook:
-        txt += f"Webhook via {str(config.env.bot_webhook).strip(config.env.bot_webhook.path)}"
+        txt += f"Webhook via {config.env.bot_webhook.host}"
         if config.env.bot_webhook_ip:
             if config.env.bot_webhook_ip == "auto":
                 if resolved_ip := await squire.resolve_ip(config.env.bot_webhook):
