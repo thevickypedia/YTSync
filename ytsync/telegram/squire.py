@@ -37,18 +37,25 @@ async def resolve_ip(webhook: HttpUrl) -> ipaddress.IPv4Address | None:
     if not (hostname := webhook.host):
         return None
     loop = asyncio.get_running_loop()
-    info_lib = await loop.getaddrinfo(
-        hostname,
-        None,
-        family=socket.AF_INET,  # IPv4 only → sockaddr is always (addr, port)
-        type=socket.SOCK_STREAM,
-    )
+    try:
+        info_lib = await asyncio.wait_for(
+            loop.getaddrinfo(
+                hostname,
+                None,
+                family=socket.AF_INET,  # IPv4 only → sockaddr is always (addr, port)
+                type=socket.SOCK_STREAM,
+            ),
+            timeout=10,
+        )
+    except (OSError, asyncio.TimeoutError) as error:  # OSError covers socket.gaierror
+        LOGGER.error("IP resolution for %s failed: %s", hostname, error)
+        return None
     for family, socktype, proto, canonname, sockaddr in info_lib:
         ip_addr, port = sockaddr  # 2-tuple for AF_INET
         LOGGER.info("%s → %s", hostname, ip_addr)
         if ip_obj := await check_ip_version(ip_addr):
             return ip_obj
         else:
-            LOGGER.warning("IP [%s] version failed for v4", ip_addr)
+            LOGGER.warning("IP version mismatch - [%s]", ip_addr)
     LOGGER.error("IP resolution for %s failed", hostname)
     return None
