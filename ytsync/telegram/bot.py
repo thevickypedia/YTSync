@@ -18,7 +18,7 @@ from yt_dlp.utils import DownloadError
 
 from ytsync.database import queue, tracker
 from ytsync.modules import config, exceptions
-from ytsync.telegram import models
+from ytsync.telegram import models, squire
 from ytsync.youtube import checkpoint, youtube
 
 BASE_URL = f"https://api.telegram.org/bot{config.env.bot_token}"
@@ -416,7 +416,7 @@ async def process_document(chat: models.Chat, data_class: models.Document | mode
     await reply_to(chat.id, chat.message_id, "Document inputs are not supported at the moment. Please try text input.")
 
 
-def get_channel() -> str:
+async def get_channel() -> str:
     """Get the channel text for telegram interactions."""
     txt = "🌐 *Channel:* "
     if config.telegram_beat.poll_for_messages:
@@ -424,7 +424,11 @@ def get_channel() -> str:
     elif config.env.bot_webhook:
         txt += f"Webhook via {str(config.env.bot_webhook).strip(config.env.bot_webhook.path)}"
         if config.env.bot_webhook_ip:
-            txt += f" - [{config.env.bot_webhook_ip}]"
+            if config.env.bot_webhook_ip == "auto":
+                if resolved_ip := await squire.resolve_ip(config.env.bot_webhook):
+                    txt += f" - [{resolved_ip}]"
+            else:
+                txt += f" - [{config.env.bot_webhook_ip}]"
     else:
         txt += "Unknown"
     return txt
@@ -448,7 +452,7 @@ async def process_text(chat: models.Chat, data_class: models.Text) -> None:
         return
     # "status", "stats", "test"
     if data_class.text == Commands.status:
-        txt = get_channel()
+        txt = await get_channel()
         if config.env.download_tester:
             txt += "\n\n⚠️ *Download tester is enabled*"
         try:

@@ -1,63 +1,15 @@
-import asyncio
 import ipaddress
 import logging
-import socket
 from typing import Dict, Literal
 
 import httpx
 from pydantic import HttpUrl
 
 from ytsync.modules import config
-from ytsync.telegram import bot
+from ytsync.telegram import bot, squire
 
 LOGGER = logging.getLogger("ytsync")
 webhook_timeout = httpx.Timeout(None, connect=3, read=10)
-
-
-async def check_ip_version(ip_addr: str) -> ipaddress.IPv4Address | None:
-    """Check if IP address is a valid IPv4 notation.
-
-    Args:
-        ip_addr: IP address as string.
-
-    Returns:
-        ipaddress.IPv4Address | None:
-        Returns the IPv4Address object if the string is valid.
-    """
-    try:
-        ip_obj = ipaddress.ip_address(ip_addr)
-        if ip_obj.version == 4:
-            return ipaddress.IPv4Address(ip_obj)
-    except ValueError:
-        LOGGER.error("Invalid IP address: %s", ip_addr)
-    return None
-
-
-async def resolve_ip(webhook: HttpUrl) -> ipaddress.IPv4Address | None:
-    """Resolves a given hostname to an IPv4 address.
-
-    Returns:
-        ipaddress.IPv4Address | None:
-        Resolved IPv4Address object.
-    """
-    if not (hostname := webhook.host):
-        return None
-    loop = asyncio.get_running_loop()
-    info_lib = await loop.getaddrinfo(
-        hostname,
-        None,
-        family=socket.AF_INET,  # IPv4 only → sockaddr is always (addr, port)
-        type=socket.SOCK_STREAM,
-    )
-    for family, socktype, proto, canonname, sockaddr in info_lib:
-        ip_addr, port = sockaddr  # 2-tuple for AF_INET
-        LOGGER.info("%s → %s", hostname, ip_addr)
-        if ip_obj := await check_ip_version(ip_addr):
-            LOGGER.debug("IP version passed for v4")
-            return ip_obj
-        LOGGER.warning("IP version failed for v4")
-    LOGGER.error("IP lookup for %s failed", hostname)
-    return None
 
 
 async def get_webhook() -> Dict[str, str] | None:
@@ -108,7 +60,7 @@ async def set_webhook(
     put_info = f"{bot.BASE_URL}/setWebhook"
     payload = dict(url=str(webhook), secret_token=secret_token)
     if webhook_ip and webhook_ip == "auto":
-        if resolved_ip := await resolve_ip(webhook):
+        if resolved_ip := await squire.resolve_ip(webhook):
             payload["ip_address"] = resolved_ip.__str__()
         else:
             LOGGER.error("Failed to resolve the IP address for: %s", webhook)
