@@ -61,7 +61,7 @@ async def webhook_is_usable() -> bool:
         Returns a boolean flag to indicate webhook availability.
     """
     # 1. Set the webhook
-    if all((config.env.bot_webhook, config.env.bot_secret, config.env.bot_webhook_ip)):
+    if all((config.env.bot_webhook, config.env.bot_secret)):
         return await webhook.set_webhook(
             webhook=config.env.bot_webhook,
             secret_token=config.env.bot_secret,

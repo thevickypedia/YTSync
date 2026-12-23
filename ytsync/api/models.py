@@ -1,5 +1,6 @@
 from enum import StrEnum
 from ipaddress import IPv4Address
+from typing import Literal
 
 from pydantic import BaseModel, HttpUrl
 
@@ -15,7 +16,7 @@ class SetWebhook(BaseModel):
 
     webhook: HttpUrl
     secret_token: str
-    webhook_ip: IPv4Address | None = None
+    webhook_ip: IPv4Address | Literal["auto"] | None = None
 
 
 class Trackers(BaseModel):

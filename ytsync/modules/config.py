@@ -6,7 +6,7 @@ import warnings
 from datetime import datetime, tzinfo
 from enum import StrEnum
 from ipaddress import IPv4Address
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Literal
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -102,7 +102,7 @@ class EnvConfig(pydantic_config.PydanticEnvConfig):
     poll_interval: PositiveInt = Field(2, le=10, ge=1)
 
     bot_webhook: HttpUrl | None = None
-    bot_webhook_ip: IPv4Address | None = None
+    bot_webhook_ip: IPv4Address | Literal["auto"] | None = None
     bot_endpoint: str = Field("/telegram-webhook", pattern=r"^\/")
     bot_secret: str | None = Field(None, pattern="^[A-Za-z0-9_-]{1,256}$")
     bot_certificate: FilePath | None = None
