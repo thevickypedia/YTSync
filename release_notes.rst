@@ -1,6 +1,17 @@
 Release Notes
 =============
 
+v4.1.0 (12/23/2026)
+-------------------
+- `b56b89d <https://github.com/thevickypedia/YTSync/commit/b56b89d31fd0d04a6d258a2c9aba8e8da8823112>`_ chore: Release ``v4.1.0``
+- `6432c1a <https://github.com/thevickypedia/YTSync/commit/6432c1a51ed1037667004952698cf1c096e3be88>`_ docs: Update docstrings and README.md
+- `06e0bf7 <https://github.com/thevickypedia/YTSync/commit/06e0bf7d0fc96b09d0673c251ed082572da251dc>`_ refactor: Replace webhook url stripping with host in ``/status`` response
+- `3e63ebb <https://github.com/thevickypedia/YTSync/commit/3e63ebb9db5256b4d7d513b9b1a576018d71971a>`_ perf: Handle ``socket.gaierror`` and ``asyncio.TimeoutError`` during automatic IP resolution
+- `af4092f <https://github.com/thevickypedia/YTSync/commit/af4092f94ea08fc1b3c3c2d72fe98943cfbce111>`_ feat: Add IP address in ``/status`` response for ``auto`` configured IP address resolution
+- `0dfc25d <https://github.com/thevickypedia/YTSync/commit/0dfc25d3a04f4e306220f45d95f12d59718d07eb>`_ perf: Make IP look up asynchronous
+- `e12d425 <https://github.com/thevickypedia/YTSync/commit/e12d42503c197df53213595b2516133f508408e2>`_ feat: Allow users to provide ``auto`` as an option for ``bot_webhook_ip``
+- `ccca197 <https://github.com/thevickypedia/YTSync/commit/ccca197d450592242876d73e65e47560816694bf>`_ chore: Update release notes for v4.0.0
+
 v4.0.0 (12/19/2026)
 -------------------
 - `4fd838b <https://github.com/thevickypedia/YTSync/commit/4fd838b9952fbbd29c3b9aad866fe53c657509b2>`_ chore: Release ``v4.0.0``
